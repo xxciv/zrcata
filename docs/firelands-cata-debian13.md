@@ -28,7 +28,13 @@ lands in `~yourname/cata`. The generated MySQL password for the server's `cata` 
 first account. `install.sh --help` lists every setting. It is safe to run again: databases that
 already hold tables and existing `.conf` files are left alone.
 
-The sections below are what the script does, by hand.
+The script keeps a copy of its helper scripts in `~yourname/cata/tools` (`extract_client_data.sh`,
+`configure.sh`, `install_databases.sh`), and its closing message prints the exact commands for the
+next steps with that path.
+
+The sections below are what the script does, by hand. They use the scripts from the `tools-repo`
+clone of step 3, `~/cata/tools-repo/tools/cata/`; after the short way, use `~/cata/tools/` instead.
+The files are the same.
 
 **Where Debian 13 differs from upstream's page**
 
@@ -225,7 +231,13 @@ creatures: 187212, gameobjects: 67589, quests: 14989
 
 The server needs `dbc`, `Cameras`, `maps`, `vmaps` and (optionally, but creatures path badly
 without them) `mmaps` extracted from a **4.3.4 (15595)** client. Copy the client to the VM (the
-folder with `Wow.exe` and `Data/`), then:
+folder with `Wow.exe` and `Data/`), then, after the short way:
+
+```sh
+~/cata/tools/extract_client_data.sh ~/wow-434-client ~/cata/server
+```
+
+or, after the steps by hand:
 
 ```sh
 ~/cata/tools-repo/tools/cata/extract_client_data.sh ~/wow-434-client ~/cata/server
