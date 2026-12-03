@@ -1,0 +1,2 @@
+# Our patches to firelands-cata, applied in this order by install.sh (git apply, from the source folder).
+# One file name per line, relative to tools/cata. None yet.
