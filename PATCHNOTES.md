@@ -6,11 +6,12 @@ to do to pick it up (rebuild, restart, run SQL). Patches will live in `tools/cat
 will live in `sql/fixes/<database>` and run against `cata_world` (or the database they name), never
 against the `cata_tdb434` reference database.
 
-## 2026-12-03 (Guide: script path after the short way)
+## 2026-12-03 (Guide: what is left after the short way)
 
 ### Docs: where the scripts are after `install.sh all`
 - **Found** (Four, 2026-12-03, first install on Debian 13): step 6 says `~/cata/tools-repo/tools/cata/extract_client_data.sh`, which gives "No such file or directory" after `install.sh all`: the short way copies the scripts to `~/cata/tools`, and only the by-hand steps clone `tools-repo`.
-- **Changed** (`docs/firelands-cata-debian13.md`): the short way says where its scripts are; the by-hand sections say to use `~/cata/tools/` after the short way; step 6 gives both commands.
+- **Found** (Four, 2026-12-03, same install): step 7's `configure.sh` command has the same wrong path, and isn't needed after `install.sh all`, which already wrote both `.conf` files.
+- **Changed** (`docs/firelands-cata-debian13.md`): the short way ends with what is left after it (client data with `~/cata/tools/extract_client_data.sh`, the first `worldserver` start, `authserver` and the first account) and how to run a helper script later (`~/cata/tools/`, password from `~/cata/.db-password`); step 6 gives both commands; steps 7 and 8 say what the short way already did (`.conf` files, realm address).
 - **Pick up:** after `install.sh all`, run `~/cata/tools/extract_client_data.sh ~/wow-434-client ~/cata/server`.
 
 ## 2026-12-03 (Install kit for Debian 13)

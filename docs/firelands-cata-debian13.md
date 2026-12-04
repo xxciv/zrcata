@@ -28,25 +28,29 @@ lands in `~yourname/cata`. The generated MySQL password for the server's `cata` 
 first account. `install.sh --help` lists every setting. It is safe to run again: databases that
 already hold tables and existing `.conf` files are left alone.
 
-The script keeps a copy of its helper scripts in `~yourname/cata/tools` (`extract_client_data.sh`,
-`configure.sh`, `install_databases.sh`), and its closing message prints the exact commands for the
-next steps with that path.
+**After the short way**, only these are left (the script's closing message prints them too). Its
+helper scripts are in `~yourname/cata/tools`:
 
-The sections below are what the script does, by hand. They use the scripts from the `tools-repo`
-clone of step 3, `~/cata/tools-repo/tools/cata/`; after the short way, use `~/cata/tools/` instead.
-The files are the same.
+1. Client data (step 6), inside `tmux`; the movement maps take hours:
+   ```sh
+   ~/cata/tools/extract_client_data.sh ~/wow-434-client ~/cata/server
+   ```
+2. First start (step 7). The `.conf` files are already written, so start `worldserver` on its own
+   once and let it apply the updates:
+   ```sh
+   cd ~/cata/server/bin && ./worldserver
+   ```
+3. `authserver` in a second `tmux` window, and the first account at the `worldserver` console (step 8).
+   The realm address is already set.
 
-**Where Debian 13 differs from upstream's page**
+The sections below are what the script does, by hand. Their commands use the scripts from the
+`tools-repo` clone of step 3 (`~/cata/tools-repo/tools/cata/`); after the short way, the same scripts
+are in `~/cata/tools/`, and the MySQL password is in `~/cata/.db-password`, so for example:
 
-| Upstream says | On Debian 13 |
-|---|---|
-| `mariadb-server`, `libmariadb-dev` | Debian 13 only packages MariaDB; we use MySQL 8.4 LTS from Oracle's APT repository, like our BFA, WotLK and TBC servers (step 2). The core's `docker-compose.yaml` uses MySQL 8 too. |
-| `libboost-all-dev` | Works (Boost 1.83), but pulls in about 1 GB. The core asks for six Boost components (`system filesystem thread program_options iostreams regex`), so step 1 installs just those. |
-| `clang` | Not needed: GCC 14.2 builds it. |
-| `make -j N` | We build with Ninja (`ninja-build`); `make` works too. |
-| Databases `firelands_*`, login `firelands`/`firelands` | `cata_auth`, `cata_characters`, `cata_world`, `cata_hotfixes` and a `cata` login with its own password (step 2). |
-| `Updates.AutoSetup = 0`, empty `SourceDirectory` | Step 5 imports `data/sql/base` up front; step 7 sets `SourceDirectory` and `MySQLExecutable`, without which the updater stops at the first start. |
-| `sudo` | Debian 13 has no `sudo` unless you installed it. Use **`su -`**, not plain `su`: plain `su` keeps your user's `PATH`, which has no `/usr/sbin`, so `dpkg` stops with `'ldconfig' not found in PATH`. |
+```sh
+DB_USER=cata DB_PASS="$(cat ~/cata/.db-password)" FORCE=1 \
+  ~/cata/tools/configure.sh ~/cata/server ~/cata/source
+```
 
 ## 0. VM sizing
 
@@ -231,7 +235,7 @@ creatures: 187212, gameobjects: 67589, quests: 14989
 
 The server needs `dbc`, `Cameras`, `maps`, `vmaps` and (optionally, but creatures path badly
 without them) `mmaps` extracted from a **4.3.4 (15595)** client. Copy the client to the VM (the
-folder with `Wow.exe` and `Data/`), then, after the short way:
+folder with `Wow.exe` and `Data/`), then, after the short way (`install.sh all`):
 
 ```sh
 ~/cata/tools/extract_client_data.sh ~/wow-434-client ~/cata/server
@@ -267,6 +271,9 @@ DB_USER=cata DB_PASS='choose-a-password' \
   ~/cata/tools-repo/tools/cata/configure.sh ~/cata/server ~/cata/source
 ```
 
+After the short way this is already done: skip to the first start below. To rewrite the files later,
+use `~/cata/tools/configure.sh` with `DB_PASS="$(cat ~/cata/.db-password)"` and `FORCE=1`.
+
 Run it as the user that runs the servers, not as root: the `.conf` files hold the database password,
 so they are made readable by their owner only. It keeps existing `.conf` files unless you pass
 `FORCE=1`. Everything else stays at upstream's defaults.
@@ -293,7 +300,8 @@ If it exits without an error on screen, read `~/cata/server/logs/Server.log` and
 ## 8. Realm address, ports and the first account
 
 The realm list in `cata_auth.realmlist` ships with `127.0.0.1` and the name `Firelands`;
-`install.sh` sets both (`REALM_ADDRESS`, `REALM_NAME`, default `zrcata`). By hand:
+`install.sh` sets both (`REALM_ADDRESS`, `REALM_NAME`, default `zrcata`), so after the short way skip
+to starting the servers. By hand:
 
 ```sh
 mysql -u cata -p -e "UPDATE cata_auth.realmlist SET name = 'zrcata', address = '192.168.x.x', localAddress = '192.168.x.x' WHERE id = 1;"
