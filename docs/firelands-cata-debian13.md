@@ -386,7 +386,7 @@ databases and `.conf` files alone. `cmake --install` doesn't overwrite your `.co
 
 | Step | State |
 |---|---|
-| 1-2: packages, MySQL 8.4 from Oracle's repository | not run on Debian 13 yet: Debian's and Oracle's package servers aren't reachable from our build machine. The `system` step's database and user part was run against MySQL 8.0 with `apt-get` stubbed out. Same package names as the BFA and TBC guides, plus `libboost-iostreams-dev`. |
+| 1-2: packages, MySQL 8.4 from Oracle's repository | verified 2026-12-03 by Four with `install.sh all` on a Debian 13 VM. |
 | 3-5, 7: source, compile, databases, configuration, first start | verified 2026-12-03 with `install.sh server` against firelands-cata `b250899d` (2024-11-12, upstream's latest), on an Ubuntu 24.04 host with Debian 13's compiler and Boost (GCC 14.2, Boost 1.83; CMake 3.28, OpenSSL 3.0) and MySQL 8.0.46. Clean build of the servers, scripts and all four extractors, no errors (deprecation warnings only). Databases imported without an error, TDB 434.09 loaded into `cata_tdb434`. First `worldserver` start applied all 24 updates (4 auth, 5 characters, 14 world, 1 hotfixes) without an error, reported `Using World DB: FDB 434.22012`, and stopped at the missing client data, as expected; the second start reported every database up to date. `authserver` starts and lists the realm. A rerun of `install.sh server` left the databases and `.conf` files alone. |
-| 6: client data | not run: needs a 4.3.4 client |
-| 8-9: login and entering the world | not run yet |
+| 6: client data | verified 2026-12-03 by Four with a 4.3.4 client (`~/cata/tools/extract_client_data.sh`). |
+| 8-9: servers, login and entering the world | `authserver` and `worldserver` up on the Debian 13 VM, confirmed by Four 2026-12-03. |
