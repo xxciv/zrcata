@@ -28,19 +28,29 @@ lands in `~yourname/cata`. The generated MySQL password for the server's `cata` 
 first account. `install.sh --help` lists every setting. It is safe to run again: databases that
 already hold tables and existing `.conf` files are left alone.
 
-The sections below are what the script does, by hand.
+**After the short way**, only these are left (the script's closing message prints them too). Its
+helper scripts are in `~yourname/cata/tools`:
 
-**Where Debian 13 differs from upstream's page**
+1. Client data (step 6), inside `tmux`; the movement maps take hours:
+   ```sh
+   ~/cata/tools/extract_client_data.sh ~/wow-434-client ~/cata/server
+   ```
+2. First start (step 7). The `.conf` files are already written, so start `worldserver` on its own
+   once and let it apply the updates:
+   ```sh
+   cd ~/cata/server/bin && ./worldserver
+   ```
+3. `authserver` in a second `tmux` window, and the first account at the `worldserver` console (step 8).
+   The realm address is already set.
 
-| Upstream says | On Debian 13 |
-|---|---|
-| `mariadb-server`, `libmariadb-dev` | Debian 13 only packages MariaDB; we use MySQL 8.4 LTS from Oracle's APT repository, like our BFA, WotLK and TBC servers (step 2). The core's `docker-compose.yaml` uses MySQL 8 too. |
-| `libboost-all-dev` | Works (Boost 1.83), but pulls in about 1 GB. The core asks for six Boost components (`system filesystem thread program_options iostreams regex`), so step 1 installs just those. |
-| `clang` | Not needed: GCC 14.2 builds it. |
-| `make -j N` | We build with Ninja (`ninja-build`); `make` works too. |
-| Databases `firelands_*`, login `firelands`/`firelands` | `cata_auth`, `cata_characters`, `cata_world`, `cata_hotfixes` and a `cata` login with its own password (step 2). |
-| `Updates.AutoSetup = 0`, empty `SourceDirectory` | Step 5 imports `data/sql/base` up front; step 7 sets `SourceDirectory` and `MySQLExecutable`, without which the updater stops at the first start. |
-| `sudo` | Debian 13 has no `sudo` unless you installed it. Use **`su -`**, not plain `su`: plain `su` keeps your user's `PATH`, which has no `/usr/sbin`, so `dpkg` stops with `'ldconfig' not found in PATH`. |
+The sections below are what the script does, by hand. Their commands use the scripts from the
+`tools-repo` clone of step 3 (`~/cata/tools-repo/tools/cata/`); after the short way, the same scripts
+are in `~/cata/tools/`, and the MySQL password is in `~/cata/.db-password`, so for example:
+
+```sh
+DB_USER=cata DB_PASS="$(cat ~/cata/.db-password)" FORCE=1 \
+  ~/cata/tools/configure.sh ~/cata/server ~/cata/source
+```
 
 ## 0. VM sizing
 
@@ -119,6 +129,23 @@ EOF
 The updater creates and alters tables on every start, so `cata` gets full rights on its databases
 (upstream's `data/sql/create/create_mysql.sql` does the same, plus `GRANT OPTION`, which isn't
 needed). `cata_tdb434` is the reference database of step 5.
+
+### Optional: MySQL access from another PC
+
+`install.sh` only creates `cata@localhost`, and MySQL root stays local. To browse the databases
+from your PC (HeidiSQL, MySQL Workbench), let MySQL listen on the network and add an account for that
+PC's address only, with rights on the five `cata_*` databases:
+
+```sh
+echo "bind-address = 0.0.0.0" >> /etc/mysql/mysql.conf.d/cata.cnf
+systemctl restart mysql
+mysql -u root -p -e "CREATE USER 'cata'@'192.168.x.PC' IDENTIFIED BY 'a-strong-password';
+  GRANT ALL PRIVILEGES ON \`cata\\_%\`.* TO 'cata'@'192.168.x.PC';"
+```
+
+`'cata'@'192.168.x.PC'` is a separate login from the server's `cata@localhost`, with its own
+password; the server's login is unchanged. `ss -ltnp | grep 3306` shows whether MySQL listens on
+`0.0.0.0`. Avoid `'root'@'%'`. If the VM has a firewall, open TCP 3306 for that address only.
 
 ## 3. Source
 
@@ -225,7 +252,13 @@ creatures: 187212, gameobjects: 67589, quests: 14989
 
 The server needs `dbc`, `Cameras`, `maps`, `vmaps` and (optionally, but creatures path badly
 without them) `mmaps` extracted from a **4.3.4 (15595)** client. Copy the client to the VM (the
-folder with `Wow.exe` and `Data/`), then:
+folder with `Wow.exe` and `Data/`), then, after the short way (`install.sh all`):
+
+```sh
+~/cata/tools/extract_client_data.sh ~/wow-434-client ~/cata/server
+```
+
+or, after the steps by hand:
 
 ```sh
 ~/cata/tools-repo/tools/cata/extract_client_data.sh ~/wow-434-client ~/cata/server
@@ -255,6 +288,9 @@ DB_USER=cata DB_PASS='choose-a-password' \
   ~/cata/tools-repo/tools/cata/configure.sh ~/cata/server ~/cata/source
 ```
 
+After the short way this is already done: skip to the first start below. To rewrite the files later,
+use `~/cata/tools/configure.sh` with `DB_PASS="$(cat ~/cata/.db-password)"` and `FORCE=1`.
+
 Run it as the user that runs the servers, not as root: the `.conf` files hold the database password,
 so they are made readable by their owner only. It keeps existing `.conf` files unless you pass
 `FORCE=1`. Everything else stays at upstream's defaults.
@@ -281,7 +317,8 @@ If it exits without an error on screen, read `~/cata/server/logs/Server.log` and
 ## 8. Realm address, ports and the first account
 
 The realm list in `cata_auth.realmlist` ships with `127.0.0.1` and the name `Firelands`;
-`install.sh` sets both (`REALM_ADDRESS`, `REALM_NAME`, default `zrcata`). By hand:
+`install.sh` sets both (`REALM_ADDRESS`, `REALM_NAME`, default `zrcata`), so after the short way skip
+to starting the servers. By hand:
 
 ```sh
 mysql -u cata -p -e "UPDATE cata_auth.realmlist SET name = 'zrcata', address = '192.168.x.x', localAddress = '192.168.x.x' WHERE id = 1;"
@@ -349,7 +386,7 @@ databases and `.conf` files alone. `cmake --install` doesn't overwrite your `.co
 
 | Step | State |
 |---|---|
-| 1-2: packages, MySQL 8.4 from Oracle's repository | not run on Debian 13 yet: Debian's and Oracle's package servers aren't reachable from our build machine. The `system` step's database and user part was run against MySQL 8.0 with `apt-get` stubbed out. Same package names as the BFA and TBC guides, plus `libboost-iostreams-dev`. |
+| 1-2: packages, MySQL 8.4 from Oracle's repository | verified 2026-12-03 by Four with `install.sh all` on a Debian 13 VM. |
 | 3-5, 7: source, compile, databases, configuration, first start | verified 2026-12-03 with `install.sh server` against firelands-cata `b250899d` (2024-11-12, upstream's latest), on an Ubuntu 24.04 host with Debian 13's compiler and Boost (GCC 14.2, Boost 1.83; CMake 3.28, OpenSSL 3.0) and MySQL 8.0.46. Clean build of the servers, scripts and all four extractors, no errors (deprecation warnings only). Databases imported without an error, TDB 434.09 loaded into `cata_tdb434`. First `worldserver` start applied all 24 updates (4 auth, 5 characters, 14 world, 1 hotfixes) without an error, reported `Using World DB: FDB 434.22012`, and stopped at the missing client data, as expected; the second start reported every database up to date. `authserver` starts and lists the realm. A rerun of `install.sh server` left the databases and `.conf` files alone. |
-| 6: client data | not run: needs a 4.3.4 client |
-| 8-9: login and entering the world | not run yet |
+| 6: client data | verified 2026-12-03 by Four with a 4.3.4 client (`~/cata/tools/extract_client_data.sh`). |
+| 8-9: servers, login and entering the world | `authserver` and `worldserver` up on the Debian 13 VM, confirmed by Four 2026-12-03. |
