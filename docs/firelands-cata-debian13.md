@@ -130,6 +130,23 @@ The updater creates and alters tables on every start, so `cata` gets full rights
 (upstream's `data/sql/create/create_mysql.sql` does the same, plus `GRANT OPTION`, which isn't
 needed). `cata_tdb434` is the reference database of step 5.
 
+### Optional: MySQL access from another PC
+
+`install.sh` only creates `cata@localhost`, and MySQL root stays local. To browse the databases
+from your PC (HeidiSQL, MySQL Workbench), let MySQL listen on the network and add an account for that
+PC's address only, with rights on the five `cata_*` databases:
+
+```sh
+echo "bind-address = 0.0.0.0" >> /etc/mysql/mysql.conf.d/cata.cnf
+systemctl restart mysql
+mysql -u root -p -e "CREATE USER 'cata'@'192.168.x.PC' IDENTIFIED BY 'a-strong-password';
+  GRANT ALL PRIVILEGES ON \`cata\\_%\`.* TO 'cata'@'192.168.x.PC';"
+```
+
+`'cata'@'192.168.x.PC'` is a separate login from the server's `cata@localhost`, with its own
+password; the server's login is unchanged. `ss -ltnp | grep 3306` shows whether MySQL listens on
+`0.0.0.0`. Avoid `'root'@'%'`. If the VM has a firewall, open TCP 3306 for that address only.
+
 ## 3. Source
 
 As your normal user:

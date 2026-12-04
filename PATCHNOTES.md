@@ -12,6 +12,8 @@ against the `cata_tdb434` reference database.
 - **Found** (Four, 2026-12-03, first install on Debian 13): step 6 says `~/cata/tools-repo/tools/cata/extract_client_data.sh`, which gives "No such file or directory" after `install.sh all`: the short way copies the scripts to `~/cata/tools`, and only the by-hand steps clone `tools-repo`.
 - **Found** (Four, 2026-12-03, same install): step 7's `configure.sh` command has the same wrong path, and isn't needed after `install.sh all`, which already wrote both `.conf` files.
 - **Changed** (`docs/firelands-cata-debian13.md`): the short way ends with what is left after it (client data with `~/cata/tools/extract_client_data.sh`, the first `worldserver` start, `authserver` and the first account) and how to run a helper script later (`~/cata/tools/`, password from `~/cata/.db-password`); step 6 gives both commands; steps 7 and 8 say what the short way already did (`.conf` files, realm address).
+- **Asked** (Four, 2026-12-03): "was access for root or cata sql account from my pc added in the script?" It wasn't (only `cata@localhost`).
+- **Changed** (`docs/firelands-cata-debian13.md`, step 2): new optional section, MySQL access from another PC (`bind-address = 0.0.0.0` in `cata.cnf`, a `cata` account for that PC's address only on `cata\_%`), as in the TBC guide.
 - **Pick up:** after `install.sh all`, run `~/cata/tools/extract_client_data.sh ~/wow-434-client ~/cata/server`.
 
 ## 2026-12-03 (Install kit for Debian 13)
